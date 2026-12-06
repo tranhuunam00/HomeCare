@@ -1,6 +1,9 @@
 import React, { memo } from 'react';
 import { Tooltip } from 'antd';
-import { FileWordOutlined, FilePdfOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
+import { LeftOutlined, RightOutlined } from '@ant-design/icons';
+import { PREVIEW_KIND, getPreviewKind, isSameAttachment } from '../utils/attachmentPreview';
+
+const isWordKind = (kind) => kind === PREVIEW_KIND.DOCX || kind === PREVIEW_KIND.DOC;
 
 function PacsSeriesStrip({
   isOpen = true,
@@ -218,16 +221,20 @@ function PacsSeriesStrip({
         );
       })}
 
-      {/* Attached Files List (PDF, Word docx, Video mp4, Images) matching Ảnh 1 & Ảnh 2 */}
-      {attachedFiles.length > 0 ? (
-        attachedFiles.map((file, fIdx) => {
-          const isPdf = file.fileType === 'pdf' || file.fileName?.toLowerCase().endsWith('.pdf');
-          const isWord = file.fileType === 'word' || file.fileName?.toLowerCase().endsWith('.docx') || file.fileName?.toLowerCase().endsWith('.doc');
-          const isVideo = file.fileType === 'video' || file.fileName?.toLowerCase().endsWith('.mp4');
-          const isSelected = activeAttachedFile?.id === file.id;
+      {/* Tệp đính kèm ca bệnh (PDF, Word, video, ảnh) - bấm để mở popup xem */}
+      {attachedFiles.map((file, fIdx) => {
+          const kind = getPreviewKind(file);
+          const isPdf = kind === PREVIEW_KIND.PDF;
+          const isWord = isWordKind(kind);
+          const isVideo = kind === PREVIEW_KIND.VIDEO;
+          const isSelected = isSameAttachment(activeAttachedFile, file);
 
           return (
-            <Tooltip key={file.id || fIdx} title={`${file.fileName} (${file.uploadedAt || ''})`} placement="right">
+            <Tooltip
+              key={file.id || fIdx}
+              title={`Bấm để xem: ${file.fileName}${file.uploadedAt ? ` (${file.uploadedAt})` : ''}`}
+              placement="right"
+            >
               <div
                 onClick={() => onSelectAttachedFile?.(file)}
                 style={{
@@ -357,55 +364,7 @@ function PacsSeriesStrip({
               </div>
             </Tooltip>
           );
-        })
-      ) : (
-        /* Default template preview tile if no files uploaded yet */
-        <Tooltip title="Mẫu phiếu kết quả Word (.docx)" placement="right">
-          <div
-            onClick={() => onSelectAttachedFile?.({ fileName: 'Bao_cao_mau.docx', fileType: 'word' })}
-            style={{
-              width: 72,
-              height: 84,
-              backgroundColor: '#111b33',
-              border: '1px solid #1e293b',
-              borderRadius: 4,
-              cursor: 'pointer',
-              position: 'relative',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              padding: '4px',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <div style={{ fontSize: '10px', fontWeight: '700', color: '#ffffff', marginBottom: 4 }}>
-              File
-            </div>
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div
-                style={{
-                  width: 32,
-                  height: 38,
-                  backgroundColor: '#185abd',
-                  borderRadius: 2,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#ffffff',
-                  fontWeight: '900',
-                  fontSize: '18px',
-                  fontFamily: 'sans-serif',
-                }}
-              >
-                W
-              </div>
-            </div>
-            <div style={{ position: 'absolute', bottom: 2, left: 6, fontSize: '12px', fontWeight: '700', color: '#ffffff', fontFamily: 'monospace' }}>
-              1
-            </div>
-          </div>
-        </Tooltip>
-      )}
+        })}
     </div>
   );
 }

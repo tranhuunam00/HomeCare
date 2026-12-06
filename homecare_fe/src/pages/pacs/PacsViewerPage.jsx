@@ -17,7 +17,7 @@ import PacsViewport from './components/PacsViewport';
 import PacsMultiViewportGrid from './components/PacsMultiViewportGrid';
 import PacsCaptureAlert from './components/PacsCaptureAlert';
 import PacsUploadAlert from './components/PacsUploadAlert';
-import PacsAttachmentViewer from './components/PacsAttachmentViewer';
+import PacsDocumentModal from './components/PacsDocumentModal';
 import PacsMprModal from './components/PacsMprModal';
 import PacsHistogramModal from './components/PacsHistogramModal';
 import PacsThresholdModal from './components/PacsThresholdModal';
@@ -186,7 +186,11 @@ export default function PacsViewerPage() {
   const [leftSeriesStripOpen, setLeftSeriesStripOpen] = useState(true);
   const [rightSliceStripOpen, setRightSliceStripOpen] = useState(true);
   const [isExpanded, setIsExpanded] = useState(false);
-  const [activeAttachedFile, setActiveAttachedFile] = useState(null);
+  // Popup xem tài liệu: { file } = tệp đính kèm ca bệnh, { document } = PDF/SR nhúng trong DICOM
+  const [openDocument, setOpenDocument] = useState(null);
+  const openAttachedFile = useCallback((file) => setOpenDocument(file ? { file } : null), []);
+  const openEmbeddedDocument = useCallback((doc) => setOpenDocument(doc ? { document: doc } : null), []);
+  const closeDocument = useCallback(() => setOpenDocument(null), []);
   const [mprOpen, setMprOpen] = useState(false);
   // MPR dựng thẳng trong viewport chính (tri-planar Axial/Coronal/Sagittal), khác với modal 3D
   const [mprInline, setMprInline] = useState(false);
@@ -220,7 +224,6 @@ export default function PacsViewerPage() {
       message.warning(`Series đang chọn có ${activeSeriesInstances.length} ảnh. Cần trên 20 lát cắt (1 frame/lát) trong cùng series để dựng MPR.`);
       return;
     }
-    setActiveAttachedFile(null);
     setMprInline((prev) => !prev);
   }, [canBuild3D, activeSeriesInstances.length]);
 
@@ -231,7 +234,6 @@ export default function PacsViewerPage() {
         message.warning(`Series đang chọn có ${activeSeriesInstances.length} ảnh. Cần trên 20 lát cắt (1 frame/lát) trong cùng series để dựng MPR.`);
         return;
       }
-      setActiveAttachedFile(null);
       // Bấm lại đúng mặt đang mở -> thoát MPR
       if (mprInline && mprInitialLayout === plane) {
         setMprInline(false);
@@ -426,7 +428,6 @@ export default function PacsViewerPage() {
   const toggleRightStrip = useCallback(() => setRightSliceStripOpen((prev) => !prev), []);
   const handleSelectSeries = useCallback(
     (uid) => {
-      setActiveAttachedFile(null);
       const target = seriesList.find((s) => s.seriesUid === uid);
       if (target?.instances?.length) {
         // Mở series ở lát giữa (thường là vùng giải phẫu chính)
@@ -615,6 +616,7 @@ export default function PacsViewerPage() {
     hasPreview,
     loadError: loadErrors[currentIndex] && !(currentFull?.decodeInfo?.ok === false) ? loadErrors[currentIndex] : null,
     decodeInfo: currentFull?.decodeInfo?.ok === false ? currentFull.decodeInfo : null,
+    onOpenDocument: openEmbeddedDocument,
     seriesLabel,
     slicePos: activeSlicePos,
     sliceTotal: activeSeriesIndices.length,
@@ -813,7 +815,7 @@ export default function PacsViewerPage() {
           {!isExpanded && (
             <PacsSidebar
               study={study}
-              currentMeta={activeAttachedFile ? null : currentMeta}
+              currentMeta={currentMeta}
               instances={instances}
               currentIndex={currentIndex}
               activeSliceIndex={activeSlicePos}
@@ -881,19 +883,12 @@ export default function PacsViewerPage() {
               onSelectSeries={handleSelectSeries}
               seriesThumbnails={seriesThumbnails}
               attachedFiles={study?.attachedFiles || EMPTY_LIST}
-              activeAttachedFile={activeAttachedFile}
-              onSelectAttachedFile={setActiveAttachedFile}
+              activeAttachedFile={openDocument?.file || null}
+              onSelectAttachedFile={openAttachedFile}
             />
           )}
 
-          {activeAttachedFile ? (
-            <PacsAttachmentViewer
-              file={activeAttachedFile}
-              onClose={() => setActiveAttachedFile(null)}
-              apiEndpoint={apiEndpoint}
-              token={localStorage.getItem('TOKEN') || ''}
-            />
-          ) : mprInline && canBuild3D ? (
+          {mprInline && canBuild3D ? (
             <PacsMprModal
               inline
               initialLayout={mprInitialLayout}
@@ -939,17 +934,15 @@ export default function PacsViewerPage() {
             />
           )}
 
-          {!activeAttachedFile && (
-            <PacsSliceStrip
-              isOpen={rightSliceStripOpen}
-              onToggleOpen={toggleRightStrip}
-              activeSeries={activeSeries}
-              currentIndex={currentIndex}
-              activeSlicePos={activeSlicePos}
-              sliceThumbnails={sliceThumbnails}
-              onSelectSlice={setCurrentIndex}
-            />
-          )}
+          <PacsSliceStrip
+            isOpen={rightSliceStripOpen}
+            onToggleOpen={toggleRightStrip}
+            activeSeries={activeSeries}
+            currentIndex={currentIndex}
+            activeSlicePos={activeSlicePos}
+            sliceThumbnails={sliceThumbnails}
+            onSelectSlice={setCurrentIndex}
+          />
         </div>
 
         {/* Thanh kéo đổi tỉ lệ chia màn hình */}
@@ -1052,6 +1045,14 @@ export default function PacsViewerPage() {
           </Button>
         </div>
       </Drawer>
+
+      <PacsDocumentModal
+        open={!!openDocument}
+        target={openDocument}
+        onClose={closeDocument}
+        apiEndpoint={apiEndpoint}
+        getAuthHeaders={getAuthHeaders}
+      />
 
       <PacsMprModal
         open={mprOpen}

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Spin, Tooltip } from 'antd';
-import { WarningFilled, CheckCircleFilled, LoadingOutlined, StopOutlined } from '@ant-design/icons';
+import { WarningFilled, CheckCircleFilled, LoadingOutlined, StopOutlined, FileTextOutlined } from '@ant-design/icons';
 import {
   getOrientationLabels,
   transformOrientationLabels,
@@ -79,6 +79,7 @@ export default function PacsViewportOverlay({
   hasPreview,
   loadError,
   decodeInfo,
+  onOpenDocument,
   seriesLabel,
   slicePos = 0,
   sliceTotal = 1,
@@ -128,6 +129,8 @@ export default function PacsViewportOverlay({
   }
 
   const isUnsupported = decodeInfo && decodeInfo.ok === false;
+  // File DICOM là tài liệu (PDF nhúng / SR): không phải lỗi -> cho mở popup xem nội dung
+  const embeddedDoc = isUnsupported && onOpenDocument ? decodeInfo.document : null;
 
   return (
     <>
@@ -207,7 +210,11 @@ export default function PacsViewportOverlay({
         }}
       >
         <div style={{ display: 'flex', gap: 4, marginBottom: 2 }}>
-          {isUnsupported ? (
+          {embeddedDoc ? (
+            <span style={chip('rgba(6,78,59,0.88)', '#bbf7d0', '#10b981')}>
+              <FileTextOutlined /> {embeddedDoc.kind === 'pdf' ? 'PDF NHÚNG' : 'BÁO CÁO SR'}
+            </span>
+          ) : isUnsupported ? (
             <span style={chip('rgba(127,29,29,0.9)', '#fecaca', '#ef4444')}>
               <StopOutlined /> KHÔNG HIỂN THỊ
             </span>
@@ -329,27 +336,70 @@ export default function PacsViewportOverlay({
             pointerEvents: 'none',
           }}
         >
-          <div
-            style={{
-              maxWidth: 440,
-              background: 'rgba(24, 10, 10, 0.92)',
-              border: '1px solid #7f1d1d',
-              borderRadius: 8,
-              padding: '16px 20px',
-              color: '#fecaca',
-              textAlign: 'center',
-              fontSize: 13,
-              lineHeight: 1.55,
-              boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
-            }}
-          >
-            <StopOutlined style={{ fontSize: 26, color: '#f87171', marginBottom: 8 }} />
-            <div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}>Không hiển thị ảnh này</div>
-            <div>{decodeInfo.reason}</div>
-            <div style={{ marginTop: 8, fontSize: 11.5, color: '#fca5a5', opacity: 0.85 }}>
-              Viewer không vẽ ảnh khi không giải mã chính xác được, để tránh sai lệch chẩn đoán.
+          {embeddedDoc ? (
+            <div
+              style={{
+                maxWidth: 440,
+                background: 'rgba(6, 30, 24, 0.94)',
+                border: '1px solid #0A7B62',
+                borderRadius: 8,
+                padding: '16px 20px',
+                color: '#d1fae5',
+                textAlign: 'center',
+                fontSize: 13,
+                lineHeight: 1.55,
+                boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
+              }}
+            >
+              <FileTextOutlined style={{ fontSize: 26, color: '#34d399', marginBottom: 8 }} />
+              <div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}>{embeddedDoc.title}</div>
+              <div>{decodeInfo.reason}</div>
+              <button
+                type="button"
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenDocument(embeddedDoc);
+                }}
+                style={{
+                  marginTop: 12,
+                  pointerEvents: 'auto',
+                  cursor: 'pointer',
+                  background: '#0A7B62',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 6,
+                  padding: '7px 18px',
+                  fontWeight: 700,
+                  fontSize: 13,
+                }}
+              >
+                {embeddedDoc.kind === 'pdf' ? 'Mở tài liệu PDF' : 'Xem báo cáo SR'}
+              </button>
             </div>
-          </div>
+          ) : (
+            <div
+              style={{
+                maxWidth: 440,
+                background: 'rgba(24, 10, 10, 0.92)',
+                border: '1px solid #7f1d1d',
+                borderRadius: 8,
+                padding: '16px 20px',
+                color: '#fecaca',
+                textAlign: 'center',
+                fontSize: 13,
+                lineHeight: 1.55,
+                boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
+              }}
+            >
+              <StopOutlined style={{ fontSize: 26, color: '#f87171', marginBottom: 8 }} />
+              <div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}>Không hiển thị ảnh này</div>
+              <div>{decodeInfo.reason}</div>
+              <div style={{ marginTop: 8, fontSize: 11.5, color: '#fca5a5', opacity: 0.85 }}>
+                Viewer không vẽ ảnh khi không giải mã chính xác được, để tránh sai lệch chẩn đoán.
+              </div>
+            </div>
+          )}
         </div>
       )}
 

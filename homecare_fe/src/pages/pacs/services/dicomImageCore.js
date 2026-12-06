@@ -7,6 +7,8 @@ import {
   decodeJpeg2000,
   decodeJpegLs,
 } from './dicomCodecs';
+import { str, seqItem, formatDicomDate, formatDicomTime } from './dicomTagUtils';
+import { extractDicomDocument } from './dicomDocument';
 
 /**
  * LÕI XỬ LÝ ẢNH DICOM CHO BÁC SĨ ĐỌC
@@ -20,15 +22,6 @@ import {
 
 /* ======================= Đọc header ======================= */
 
-const str = (ds, tag) => {
-  try {
-    const v = ds?.string(tag);
-    return v === undefined || v === null ? '' : String(v).trim();
-  } catch {
-    return '';
-  }
-};
-
 const numList = (ds, tag) => {
   const s = str(ds, tag);
   if (!s) return null;
@@ -41,14 +34,6 @@ const firstNum = (ds, tag) => {
   return l ? l[0] : undefined;
 };
 
-const formatDicomDate = (raw) =>
-  raw && raw.length === 8 ? `${raw.slice(6, 8)}/${raw.slice(4, 6)}/${raw.slice(0, 4)}` : raw || '';
-
-const formatDicomTime = (raw) =>
-  raw && raw.length >= 4 ? `${raw.slice(0, 2)}:${raw.slice(2, 4)}${raw.length >= 6 ? ':' + raw.slice(4, 6) : ''}` : raw || '';
-
-/** Lấy dataset item đầu tiên của 1 sequence (dùng cho Functional Groups / US Regions) */
-const seqItem = (ds, tag, index = 0) => ds?.elements?.[tag]?.items?.[index]?.dataSet || null;
 
 function resolvePixelSpacing(ds, frameIndex) {
   // 1. Enhanced multi-frame: Per-frame / Shared Functional Groups -> Pixel Measures Sequence
@@ -414,7 +399,16 @@ export async function decodeDicom(arrayBuffer, frameIndex = 0, preParsed = null)
   const meta = extractMeta(ds, frameIndex);
   const pe = ds.elements.x7fe00010;
   if (!pe || !meta.rows || !meta.columns) {
-    return unsupported(meta, 'File DICOM không chứa dữ liệu ảnh (Pixel Data) - có thể là báo cáo SR / PDF nhúng');
+    // Báo cáo SR / PDF nhúng: không vẽ ảnh, nhưng trích nội dung để mở trong popup
+    const embedded = extractDicomDocument(ds, byteArray);
+    const result = unsupported(
+      meta,
+      embedded
+        ? `Đây là ${embedded.kind === 'pdf' ? 'tài liệu PDF nhúng' : 'báo cáo có cấu trúc (SR)'} - không phải ảnh`
+        : 'File DICOM không chứa dữ liệu ảnh (Pixel Data) - có thể là báo cáo SR / PDF nhúng'
+    );
+    if (embedded) result.decodeInfo.document = embedded;
+    return result;
   }
   if (frameIndex >= meta.numberOfFrames) {
     return unsupported(meta, `Frame #${frameIndex + 1} vượt quá số frame (${meta.numberOfFrames})`);
