@@ -21,6 +21,12 @@ const ensureInit = () => {
   return initPromise;
 };
 
+const isUserCancelledError = (err) => {
+  const code = String(err?.code || "");
+  const msg = String(err?.message || err || "");
+  return code === "USER_CANCELLED" || /cancel/i.test(msg);
+};
+
 // Google Sign-In native cho app Android (Google chặn đăng nhập trong WebView).
 // Trả về id_token y như nút GoogleLogin trên web để gọi cùng API /auth/google-login.
 const MobileGoogleLoginButton = ({ onIdToken, onError }) => {
@@ -35,9 +41,10 @@ const MobileGoogleLoginButton = ({ onIdToken, onError }) => {
       if (!idToken) throw new Error("Không nhận được id_token từ Google");
       await onIdToken(idToken);
     } catch (err) {
-      // Người dùng tự đóng hộp chọn tài khoản -> không báo lỗi.
-      const msg = String(err?.message || err || "");
-      if (!/cancel/i.test(msg)) onError?.(err);
+      if (!isUserCancelledError(err)) {
+        console.error("[MobileGoogleLogin] Google Sign-In failed:", err);
+        onError?.(err);
+      }
     } finally {
       setLoading(false);
     }

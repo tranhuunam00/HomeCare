@@ -10,6 +10,10 @@ import BackButton from "../../components/BackButton";
 import HomeCareHeader from "../landingpage/header/HomeCareHeader";
 import { IS_MOBILE_APP, IS_NATIVE_APP } from "../../constant/platform";
 import MobileGoogleLoginButton from "./MobileGoogleLoginButton";
+import {
+  exchangeGoogleIdToken,
+  formatGoogleAuthError,
+} from "./googleAuthHelpers";
 
 const { Title, Text, Link } = Typography;
 
@@ -35,19 +39,15 @@ const LoginPage = () => {
 
   const loginWithGoogleIdToken = async (id_token) => {
     try {
-      const res = await API_CALL.post("/auth/google-login", {
-        id_token,
+      await exchangeGoogleIdToken({
+        idToken: id_token,
+        apiClient: API_CALL,
+        onSession: handleLoginContext,
       });
-
-      const { token, user, doctor } = res.data.data;
-      handleLoginContext({ token, user, doctor });
       showSuccess("Đăng nhập Google thành công");
       navigate("/");
     } catch (err) {
-      showError(
-        err?.response?.data?.message ||
-          "Đăng nhập Google thất bại!",
-      );
+      showError(formatGoogleAuthError(err, "Đăng nhập Google thất bại!"));
     }
   };
 
@@ -140,17 +140,23 @@ const LoginPage = () => {
             {IS_NATIVE_APP ? (
               <MobileGoogleLoginButton
                 onIdToken={loginWithGoogleIdToken}
-                onError={() => showError("Google đăng nhập thất bại!")}
+                onError={(err) =>
+                  showError(
+                    formatGoogleAuthError(err, "Google đăng nhập thất bại!"),
+                  )
+                }
               />
             ) : (
-              <GoogleLogin
-                onSuccess={(credentialResponse) =>
-                  loginWithGoogleIdToken(credentialResponse.credential)
-                }
-                onError={() => showError("Google đăng nhập thất bại!")}
-                width="100%"
-                locale="vi"
-              />
+              <div style={{ display: "flex", justifyContent: "center" }}>
+                <GoogleLogin
+                  onSuccess={(credentialResponse) =>
+                    loginWithGoogleIdToken(credentialResponse.credential)
+                  }
+                  onError={() => showError("Google đăng nhập thất bại!")}
+                  width="320"
+                  locale="vi"
+                />
+              </div>
             )}
           </Card>
         </div>

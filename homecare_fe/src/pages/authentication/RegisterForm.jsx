@@ -10,6 +10,12 @@ import { EyeInvisibleOutlined, EyeTwoTone } from "@ant-design/icons";
 import { passwordMinLengthRule } from "./auth.constant";
 import BackButton from "../../components/BackButton";
 import HomeCareHeader from "../landingpage/header/HomeCareHeader";
+import { IS_MOBILE_APP, IS_NATIVE_APP } from "../../constant/platform";
+import MobileGoogleLoginButton from "./MobileGoogleLoginButton";
+import {
+  exchangeGoogleIdToken,
+  formatGoogleAuthError,
+} from "./googleAuthHelpers";
 
 const { Title } = Typography;
 
@@ -42,9 +48,23 @@ const RegisterPage = () => {
     }
   };
 
+  const loginWithGoogleIdToken = async (id_token) => {
+    try {
+      await exchangeGoogleIdToken({
+        idToken: id_token,
+        apiClient: API_CALL,
+        onSession: handleLoginContext,
+      });
+      showSuccess("Đăng nhập thành công!");
+      navigate("/");
+    } catch (err) {
+      showError(formatGoogleAuthError(err, "Đăng nhập Google thất bại!"));
+    }
+  };
+
   return (
     <>
-      <HomeCareHeader />
+      {!IS_MOBILE_APP && <HomeCareHeader />}
       <div
         style={{
           display: "flex",
@@ -53,7 +73,7 @@ const RegisterPage = () => {
           alignItems: "flex-start",
           width: "100%",
           minHeight: "100vh",
-          padding: "80px 16px 32px",
+          padding: IS_MOBILE_APP ? "24px 16px 32px" : "80px 16px 32px",
           boxSizing: "border-box",
         }}
       >
@@ -184,31 +204,29 @@ const RegisterPage = () => {
               </Form.Item>
               <Divider plain>Hoặc</Divider>
 
-              <GoogleLogin
-                onSuccess={async (credentialResponse) => {
-                  try {
-                    const id_token = credentialResponse.credential;
-                    const res = await API_CALL.post("/auth/google-login", {
-                      id_token,
-                    });
-
-                    const { token, user, doctor } = res.data.data;
-                    handleLoginContext({ token, user, doctor });
-                    showSuccess(`Đăng nhập thành công!`);
-                    navigate("/");
-                  } catch (err) {
-                    const message =
-                      err?.response?.data?.message ||
-                      "Đăng nhập Google thất bại!";
-                    showError(message);
+              {IS_NATIVE_APP ? (
+                <MobileGoogleLoginButton
+                  onIdToken={loginWithGoogleIdToken}
+                  onError={(err) =>
+                    showError(
+                      formatGoogleAuthError(err, "Google đăng nhập thất bại!"),
+                    )
                   }
-                }}
-                onError={() => {
-                  showError("Google đăng nhập thất bại!");
-                }}
-                width="100%"
-                locale="vi"
-              />
+                />
+              ) : (
+                <div style={{ display: "flex", justifyContent: "center" }}>
+                  <GoogleLogin
+                    onSuccess={(credentialResponse) =>
+                      loginWithGoogleIdToken(credentialResponse.credential)
+                    }
+                    onError={() => {
+                      showError("Google đăng nhập thất bại!");
+                    }}
+                    width="320"
+                    locale="vi"
+                  />
+                </div>
+              )}
               <div style={{ marginTop: 16 }}>
                 <Title level={5} style={{ textAlign: "center" }}>
                   Hướng dẫn đăng ký tài khoản D-RADS
