@@ -65,6 +65,7 @@ const Profile = () => {
   const [credentialOptions, setCredentialOptions] = useState([]);
 
   const [signVerified, setSignVerified] = useState(false);
+  const [hasSavedSmartcaPassword, setHasSavedSmartcaPassword] = useState(false);
 
   const realId = idDoctor || doctor?.id;
 
@@ -85,13 +86,12 @@ const Profile = () => {
       form.setFieldsValue({
         e_signature_url: signInfo.partnerName || "none",
         smartca_username: signInfo.username,
-        smartca_password: signInfo.password,
+        // BE không trả mật khẩu SmartCA nữa; để trống = giữ mật khẩu đã lưu
+        smartca_password: undefined,
       });
-
-      console.log("signInfo", signInfo);
+      setHasSavedSmartcaPassword(!!signInfo.has_password);
 
       if (signInfo.partnerName == "smartca" && signInfo.credentialId) {
-        console.log("hehe----");
         setCredentialOptions([
           {
             value: signInfo.credentialId,
@@ -155,7 +155,11 @@ const Profile = () => {
     const partnerName = form.getFieldValue("e_signature_url");
 
     if (!username || !password) {
-      showError("Vui lòng nhập Username và Password SmartCA");
+      showError(
+        hasSavedSmartcaPassword
+          ? "Nhập lại Password SmartCA để kiểm tra (mật khẩu đã lưu không hiển thị vì lý do bảo mật)"
+          : "Vui lòng nhập Username và Password SmartCA",
+      );
       return;
     }
 
@@ -744,7 +748,7 @@ const Profile = () => {
                   name="smartca_password"
                   rules={[
                     {
-                      required: true,
+                      required: !hasSavedSmartcaPassword,
                       message: "Vui lòng nhập password SmartCA",
                     },
                   ]}
@@ -752,7 +756,11 @@ const Profile = () => {
                 >
                   <Input.Password
                     disabled={!isEditing}
-                    placeholder="Nhập password SmartCA"
+                    placeholder={
+                      hasSavedSmartcaPassword
+                        ? "Đã lưu — để trống nếu không đổi"
+                        : "Nhập password SmartCA"
+                    }
                   />
                 </Form.Item>
               </Col>

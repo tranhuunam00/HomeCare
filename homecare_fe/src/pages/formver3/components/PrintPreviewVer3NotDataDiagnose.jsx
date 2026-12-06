@@ -65,6 +65,7 @@ import {
 import { PAGE_PADDING_RIGHT } from "../../products/TemplatePrint/Setting/constant.setting.print";
 import DoctorResultSection from "./DoctorResultSection/DoctorResultSection";
 import API_CALL from "../../../services/axiosClient";
+import sanitizeHtml from "../../../utils/sanitizeHtml";
 
 const colSTT = { width: 60, textAlign: "center" };
 
@@ -675,7 +676,7 @@ const PrintPreviewVer3NotDataDiagnose = ({
                 lineHeight: 1.6,
                 ...styleCustomParent,
               }}
-              dangerouslySetInnerHTML={{ __html: freeTextContent || "<p>—</p>" }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(freeTextContent || "<p>—</p>") }}
             />
           ) : (
             <table

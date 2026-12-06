@@ -5,6 +5,7 @@ import API_CALL from "../../../services/axiosClient";
 import useToast from "../../../hooks/useToast";
 import { useGlobalAuth } from "../../../contexts/AuthContext";
 import { replaceInputsInHtml } from "../../patient/Use/PatientUseTemplate";
+import sanitizeHtml from "../../../utils/sanitizeHtml";
 
 const { Title } = Typography;
 const { Option } = Select;
@@ -142,7 +143,7 @@ const ViewTemplateProduct = () => {
       <Card style={{ width: 1000 }}>
         <Title level={3}>Nội dung hiển thị</Title>
         <div
-          dangerouslySetInnerHTML={{ __html: combinedHtml }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(combinedHtml) }}
           style={{ padding: "16px", border: "1px solid #ddd", borderRadius: 8 }}
         />
       </Card>

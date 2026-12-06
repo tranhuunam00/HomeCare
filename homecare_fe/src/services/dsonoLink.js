@@ -1,6 +1,10 @@
-// Mở phần mềm D-SONO (siêu âm) cho 1 ca từ HomeCare.
+import { AppLauncher } from "@capacitor/app-launcher";
+import { IS_NATIVE_APP } from "../constant/platform";
+
+// Mở phần mềm D-SONO (siêu âm) cho 1 ca (hoặc trang chủ D-SONO nếu không truyền ca) từ HomeCare.
 // Luôn HTTPS: trang D-SONO yêu cầu bác sĩ gõ email + mật khẩu HomeCare.
 export const DEFAULT_DSONO_URL = "https://dsono.home-care.vn";
+const DSONO_PACKAGE = "com.dsono.myapp";
 
 export function getDsonoBaseUrl(env = import.meta.env) {
   const raw = String(env?.VITE_DSONO_URL || "").trim().replace(/\/+$/, "");
@@ -27,16 +31,29 @@ export function buildDsonoCaseUrl(pd, env) {
 }
 
 /**
- * Android: thử mở app D-SONO qua intent, không có app thì trình duyệt mở bản web.
- * Máy khác: mở tab mới.
+ * - App D-RADS native (WebView không hiểu intent://): nếu máy có app D-SONO thì mở qua deep link
+ *   dsono://open?..., chưa cài thì mở web D-SONO bằng trình duyệt ngoài.
+ * - Android web (Chrome): thử mở app D-SONO qua intent:// kèm browser_fallback_url.
+ * - Máy tính / trường hợp khác: mở tab mới.
  */
 export function openDsonoForCase(pd, { userAgent = navigator.userAgent, env } = {}) {
-  const query = buildDsonoCaseQuery(pd);
-  const targetUrl = `${getDsonoBaseUrl(env)}?${query}`;
-  if (/android/i.test(userAgent)) {
-    window.location.href = `intent://open?${query}#Intent;scheme=dsono;package=com.dsono.myapp;S.browser_fallback_url=${encodeURIComponent(targetUrl)};end`;
+  const baseUrl = getDsonoBaseUrl(env);
+  const query = pd ? buildDsonoCaseQuery(pd) : "";
+  const targetUrl = query ? `${baseUrl}?${query}` : baseUrl;
+
+  if (IS_NATIVE_APP) {
+    const deepLink = `dsono://open${query ? `?${query}` : ""}`;
+    AppLauncher.canOpenUrl({ url: DSONO_PACKAGE })
+      .then(({ value }) => (value ? AppLauncher.openUrl({ url: deepLink }) : Promise.reject()))
+      .catch(() => window.open(targetUrl, "_blank", "noopener,noreferrer"));
     return targetUrl;
   }
+
+  if (pd && /android/i.test(userAgent)) {
+    window.location.href = `intent://open?${query}#Intent;scheme=dsono;package=${DSONO_PACKAGE};S.browser_fallback_url=${encodeURIComponent(targetUrl)};end`;
+    return targetUrl;
+  }
+
   window.open(targetUrl, "_blank", "noopener,noreferrer");
   return targetUrl;
 }

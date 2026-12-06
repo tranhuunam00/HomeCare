@@ -65,6 +65,7 @@ import PackageRequestsList from "./pages/packages/packageRequests/PackageRequest
 import UserPackagesList from "./pages/packages/userPackages/UserPackagesList";
 import { getUsablePackageCodes } from "./constant/permission";
 import { USER_ROLE } from "./constant/app";
+import { IS_MOBILE_APP } from "./constant/platform";
 import STORAGE from "./services/storage";
 import PrivacyPolicy from "./components/policy/PrivacyPolicy";
 import PartnerList from "./pages/intergrate/partners/partnersList";
@@ -112,6 +113,11 @@ function PacsViewerRoute() {
   return <PacsViewerPage />;
 }
 
+// App mobile không có landing page: vào thẳng worklist nếu đã đăng nhập, ngược lại về màn đăng nhập.
+function MobileEntry() {
+  return <Navigate to={localStorage.getItem("TOKEN") ? "/home" : "/login"} replace />;
+}
+
 function App() {
   useAuthInitializer();
   const { user, doctor, printTemplateGlobal, userPackages } = useGlobalAuth();
@@ -144,8 +150,8 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route index element={<HomeCareLanding />} />
-        <Route path="/" element={<HomeCareLanding />} />
+        <Route index element={IS_MOBILE_APP ? <MobileEntry /> : <HomeCareLanding />} />
+        <Route path="/" element={IS_MOBILE_APP ? <MobileEntry /> : <HomeCareLanding />} />
         <Route path="/login" element={<LoginForm />} />
         <Route path="/register" element={<RegisterForm />} />
         <Route path="/contact" element={<ContactForm />} />

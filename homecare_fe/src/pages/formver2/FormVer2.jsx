@@ -667,10 +667,7 @@ export default function DFormVer2({
                       imageDescHTML: imageDescEditor || "", // lấy từ state của bạn
                     });
 
-                    const url = `https://api.home-care.vn/api/chatgpt/ask-gemini-recommendation?prompt=${encodeURIComponent(
-                      prompt
-                    )}`;
-                    const res = await API_CALL.get(url);
+                    const res = await API_CALL.post(`/chatgpt/ask-gemini-recommendation`, { prompt }, { timeout: 60000 });
                     form.setFieldsValue({ khuyenNghi: res.data.data });
                   } catch (e) {
                     console.error(e);

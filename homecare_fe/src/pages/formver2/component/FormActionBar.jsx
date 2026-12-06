@@ -439,6 +439,7 @@ export default function FormActionBar({
   return (
     <div className="no-print">
       <div
+        data-formver3-action-bar
         className={styles.actionBar}
         style={
           isSplitScreen

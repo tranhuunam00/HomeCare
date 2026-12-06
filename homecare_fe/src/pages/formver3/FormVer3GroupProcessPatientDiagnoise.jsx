@@ -46,6 +46,7 @@ const FormVer3GroupProcessPatientDiagnoise = ({
   return (
     <div>
       <div
+        data-formver3-action-bar
         style={{
           position: "fixed",
           zIndex: isMobile ? 100 : 3,

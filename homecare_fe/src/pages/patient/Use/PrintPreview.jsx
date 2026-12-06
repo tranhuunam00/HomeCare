@@ -3,6 +3,7 @@ import { Card } from "antd";
 import dayjs from "dayjs";
 import { LANGUAGES } from "../../../constant/app";
 import { LABEL_MULTI_LANGUAGE_JSON } from "../../../constant/translate.title";
+import sanitizeHtml from "../../../utils/sanitizeHtml";
 
 const PrintPreview = ({
   printRef,
@@ -553,7 +554,7 @@ const PrintPreview = ({
 
         <div
           className="print-content"
-          dangerouslySetInnerHTML={{ __html: combinedHtml }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(combinedHtml) }}
         />
         <h3
           style={{

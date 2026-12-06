@@ -65,6 +65,18 @@
   .pacs-topnav-title { display: none; }
 }
 
+/* Điện thoại: thanh công cụ trên cùng cuộn ngang thay vì bị cắt mất nút bên phải */
+@media (max-width: 767px) {
+  .pacs-topnav {
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 8px;
+    scrollbar-width: none;
+  }
+  .pacs-topnav::-webkit-scrollbar { display: none; }
+  .pacs-topnav > * { flex-shrink: 0; }
+}
+
 /* Thanh kéo chia màn hình viewer / báo cáo */
 .pacs-split-handle:hover {
   background: #2563eb !important;

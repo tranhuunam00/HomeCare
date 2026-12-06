@@ -205,9 +205,7 @@ Hãy đưa ra:
 - Viết ngắn gọn, rõ ràng, dùng bullet point
 `;
 
-      const res = await API_CALL.get(`/chatgpt/ask-gemini-recommendation`, {
-        params: { prompt },
-      });
+      const res = await API_CALL.post(`/chatgpt/ask-gemini-recommendation`, { prompt }, { timeout: 60000 });
 
       const cleaned =
         res.data.data

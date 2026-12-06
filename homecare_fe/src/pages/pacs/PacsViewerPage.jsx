@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { message, Alert, Button, Drawer, Modal } from 'antd';
-import { ArrowLeftOutlined, UserOutlined } from '@ant-design/icons';
+import { message, Alert, Button, Drawer, Modal, Grid } from 'antd';
+import { ArrowLeftOutlined, UserOutlined, ToolOutlined } from '@ant-design/icons';
 import { renderDicomToCanvas } from './services/dicomDecoder';
 import { usePacsStudy } from './hooks/usePacsStudy';
 import { usePacsThumbnails } from './hooks/usePacsThumbnails';
@@ -136,6 +136,11 @@ export default function PacsViewerPage() {
   );
 
   const navigate = useNavigate();
+  // Điện thoại (< md): sidebar công cụ vào Drawer, 2 dải series/lát cắt mặc định thu gọn,
+  // bảng đọc kết quả phủ toàn màn hình thay vì chia đôi -> khung ảnh không bị ép hẹp.
+  const screens = Grid.useBreakpoint();
+  const isMobile = screens.md === false;
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [reportingOpen, setReportingOpen] = useState(false);
   const [patientInfoOpen, setPatientInfoOpen] = useState(false);
   const [showOverlay, setShowOverlay] = useState(true);
@@ -183,8 +188,9 @@ export default function PacsViewerPage() {
   const handleCloseReporting = useCallback(() => setReportingOpen(false), []);
   const handleOpenPatientInfo = useCallback(() => setPatientInfoOpen(true), []);
 
-  const [leftSeriesStripOpen, setLeftSeriesStripOpen] = useState(true);
-  const [rightSliceStripOpen, setRightSliceStripOpen] = useState(true);
+  const isWideScreen = typeof window === 'undefined' || window.innerWidth >= 768;
+  const [leftSeriesStripOpen, setLeftSeriesStripOpen] = useState(isWideScreen);
+  const [rightSliceStripOpen, setRightSliceStripOpen] = useState(isWideScreen);
   const [isExpanded, setIsExpanded] = useState(false);
   // Popup xem tài liệu: { file } = tệp đính kèm ca bệnh, { document } = PDF/SR nhúng trong DICOM
   const [openDocument, setOpenDocument] = useState(null);
@@ -741,6 +747,68 @@ export default function PacsViewerPage() {
       />
   );
 
+  const sidebarElement = (
+    <PacsSidebar
+      study={study}
+      currentMeta={currentMeta}
+      instances={instances}
+      currentIndex={currentIndex}
+      activeSliceIndex={activeSlicePos}
+      activeSeriesTotal={activeSeriesIndices.length}
+      patientDiagnoseId={patientDiagnoseId}
+      layout={layout}
+      setLayout={changeLayout}
+      activeTool={activeTool}
+      setActiveTool={setActiveTool}
+      onClearAnnotations={stableClearAnnotations}
+      onCopyMeasurements={handleCopyMeasurements}
+      onUploadDicom={stableUploadDicom}
+      onReloadStudy={loadStudy}
+      flipH={flipH}
+      setFlipH={setFlipH}
+      flipV={flipV}
+      setFlipV={setFlipV}
+      rotation={rotation}
+      setRotation={setRotation}
+      onReset={stableReset}
+      onApplyPreset={stableApplyPreset}
+      onOpenMpr={handleOpenMpr}
+      onReconstructMpr={handleReconstructMpr}
+      onMprPlane={handleMprPlane}
+      mprInline={mprInline}
+      mprInitialLayout={mprInitialLayout}
+      canBuild3D={canBuild3D}
+      activeSeriesSliceCount={activeSeriesInstances.length}
+      sync={sync}
+      onChangeSync={changeSync}
+      invert={invert}
+      setInvert={setInvert}
+      colorLut={colorLut}
+      setColorLut={setColorLut}
+      onOpenHistogram={openHistogram}
+      onOpenThreshold={openThreshold}
+      activeThreshold={activeThreshold}
+      isSmooth={isSmooth}
+      onToggleSmooth={toggleSmooth}
+      onZoomIn={stableZoomIn}
+      onZoomOut={stableZoomOut}
+      onCaptureKeyImage={stableCaptureKeyImage}
+      onCaptureStarKeyImage={stableCaptureStar}
+      onOpenCrop={openCrop}
+      onOpenKeyImageGallery={openKeyGallery}
+      onDownloadImage={handleDownloadImage}
+      onPrintImage={handlePrintImage}
+      showOverlay={showOverlay}
+      onToggleOverlay={toggleOverlay}
+      onOpenWorklist={openLeftNav}
+      onOpenPatientInfo={handleOpenPatientInfo}
+      reportingOpen={reportingOpen}
+      onToggleReporting={toggleReportingSidebar}
+      rightSliceStripOpen={rightSliceStripOpen}
+      onToggleSliceStrip={toggleRightStrip}
+    />
+  );
+
   return (
     <div
       className="pacs-root"
@@ -832,7 +900,7 @@ export default function PacsViewerPage() {
         />
       )}
 
-      <div ref={splitContainerRef} style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+      <div ref={splitContainerRef} style={{ display: 'flex', flex: 1, overflow: 'hidden', position: 'relative' }}>
         <div
           style={{
             display: 'flex',
@@ -841,67 +909,7 @@ export default function PacsViewerPage() {
             overflow: 'hidden',
           }}
         >
-          {!isExpanded && (
-            <PacsSidebar
-              study={study}
-              currentMeta={currentMeta}
-              instances={instances}
-              currentIndex={currentIndex}
-              activeSliceIndex={activeSlicePos}
-              activeSeriesTotal={activeSeriesIndices.length}
-              patientDiagnoseId={patientDiagnoseId}
-              layout={layout}
-              setLayout={changeLayout}
-              activeTool={activeTool}
-              setActiveTool={setActiveTool}
-              onClearAnnotations={stableClearAnnotations}
-              onCopyMeasurements={handleCopyMeasurements}
-              onUploadDicom={stableUploadDicom}
-              onReloadStudy={loadStudy}
-              flipH={flipH}
-              setFlipH={setFlipH}
-              flipV={flipV}
-              setFlipV={setFlipV}
-              rotation={rotation}
-              setRotation={setRotation}
-              onReset={stableReset}
-              onApplyPreset={stableApplyPreset}
-              onOpenMpr={handleOpenMpr}
-              onReconstructMpr={handleReconstructMpr}
-              onMprPlane={handleMprPlane}
-              mprInline={mprInline}
-              mprInitialLayout={mprInitialLayout}
-              canBuild3D={canBuild3D}
-              activeSeriesSliceCount={activeSeriesInstances.length}
-              sync={sync}
-              onChangeSync={changeSync}
-              invert={invert}
-              setInvert={setInvert}
-              colorLut={colorLut}
-              setColorLut={setColorLut}
-              onOpenHistogram={openHistogram}
-              onOpenThreshold={openThreshold}
-              activeThreshold={activeThreshold}
-              isSmooth={isSmooth}
-              onToggleSmooth={toggleSmooth}
-              onZoomIn={stableZoomIn}
-              onZoomOut={stableZoomOut}
-              onCaptureKeyImage={stableCaptureKeyImage}
-              onCaptureStarKeyImage={stableCaptureStar}
-              onOpenCrop={openCrop}
-              onOpenKeyImageGallery={openKeyGallery}
-              onDownloadImage={handleDownloadImage}
-              onPrintImage={handlePrintImage}
-              showOverlay={showOverlay}
-              onToggleOverlay={toggleOverlay}
-              onOpenWorklist={openLeftNav}
-              onOpenPatientInfo={handleOpenPatientInfo}
-              reportingOpen={reportingOpen}
-              onToggleReporting={toggleReportingSidebar}
-              rightSliceStripOpen={rightSliceStripOpen}
-              onToggleSliceStrip={toggleRightStrip}
-            />
-          )}
+          {!isExpanded && !isMobile && sidebarElement}
 
           {!isExpanded && (
             <PacsSeriesStrip
@@ -975,7 +983,7 @@ export default function PacsViewerPage() {
         </div>
 
         {/* Thanh kéo đổi tỉ lệ chia màn hình */}
-        {reportingOpen && patientDiagnoseId && (
+        {reportingOpen && patientDiagnoseId && !isMobile && (
           <div
             onMouseDown={onSplitMouseDown}
             title="Kéo để đổi tỉ lệ chia màn hình"
@@ -997,7 +1005,15 @@ export default function PacsViewerPage() {
         {/* Bảng đọc kết quả chia đôi màn hình (memo hoá -> không re-render khi thao tác ảnh) */}
         {reportingOpen && patientDiagnoseId && (
           <div
-            style={{
+            style={isMobile ? {
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              background: '#fff',
+              zIndex: 30,
+              overflow: 'hidden',
+            } : {
               flex: `0 0 ${reportWidthPct}%`,
               minWidth: 340,
               maxWidth: '72%',
@@ -1018,6 +1034,30 @@ export default function PacsViewerPage() {
           </div>
         )}
       </div>
+
+      {isMobile && !isExpanded && (
+        <>
+          <Button
+            type="primary"
+            shape="round"
+            icon={<ToolOutlined />}
+            onClick={() => setMobileToolsOpen(true)}
+            style={{ position: 'absolute', left: 32, bottom: 16, zIndex: 25, boxShadow: '0 4px 12px rgba(0,0,0,0.4)' }}
+          >
+            Công cụ
+          </Button>
+          <Drawer
+            placement="left"
+            open={mobileToolsOpen}
+            onClose={() => setMobileToolsOpen(false)}
+            width={200}
+            closable={false}
+            styles={{ body: { padding: 0, background: '#0c1222', display: 'flex' } }}
+          >
+            {sidebarElement}
+          </Drawer>
+        </>
+      )}
 
       <Drawer
         placement="left"

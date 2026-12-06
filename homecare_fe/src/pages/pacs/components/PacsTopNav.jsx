@@ -79,6 +79,7 @@ function PacsTopNav({
 
   return (
     <div
+      className="pacs-topnav"
       style={{
         display: 'flex',
         justifyContent: 'space-between',

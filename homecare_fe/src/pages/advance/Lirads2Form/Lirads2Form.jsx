@@ -154,9 +154,7 @@ Hãy đưa ra:
 `;
 
     try {
-      const res = await API_CALL.get(`/chatgpt/ask-gemini-recommendation`, {
-        params: { prompt },
-      });
+      const res = await API_CALL.post(`/chatgpt/ask-gemini-recommendation`, { prompt }, { timeout: 60000 });
 
       const cleaned =
         res.data.data

@@ -24,6 +24,7 @@ import CustomSunEditor from "../../../components/Suneditor/CustomSunEditor";
 import { UploadOutlined } from "@ant-design/icons";
 import { toast } from "react-toastify";
 import { calculateAge } from "../../formver3/formver3.constant";
+import sanitizeHtml from "../../../utils/sanitizeHtml";
 
 const { Title } = Typography;
 const { Option } = Select;
@@ -642,7 +643,7 @@ const TemplatePrintUse = () => {
 
           <div
             className="print-content"
-            dangerouslySetInnerHTML={{ __html: combinedHtml }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(combinedHtml) }}
           />
 
           <h3>BÁC SĨ THỰC HIỆN</h3>

@@ -41,42 +41,25 @@ axiosInstance.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// ✅ Response Interceptor (xử lý refresh token tự động)
+// ✅ Response Interceptor: token hết hạn / không hợp lệ -> đăng xuất và về trang đăng nhập.
+// BE không có cơ chế refresh token (bản cũ gọi /users/refresh-token không tồn tại).
+let redirectingToLogin = false;
 axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalConfig = error.config;
-    const token = localStorage.getItem("TOKEN");
+    const status = error?.response?.status;
+    const url = error?.config?.url || "";
+    const hadToken = !!localStorage.getItem("TOKEN");
+    const isAuthCall = url.startsWith("/auth/");
 
-    if (
-      token &&
-      error?.response?.status === 401 &&
-      !originalConfig._retry &&
-      originalConfig.url !== "/auth/login" &&
-      !originalConfig.url.includes("/refresh-token")
-    ) {
-      originalConfig._retry = true;
-      try {
-        const rs = await axiosInstance.post("/users/refresh-token", {
-          refreshToken: localStorage.getItem("REFRESH_TOKEN"),
-          token: localStorage.getItem("TOKEN"),
-          userId: JSON.parse(localStorage.getItem("USER") || "{}")._id,
-        });
-
-        if (rs.status === 200) {
-          const { token, refreshToken } = rs.data.data;
-          localStorage.setItem("TOKEN", token);
-          localStorage.setItem("REFRESH_TOKEN", refreshToken);
-          originalConfig.headers.Authorization = `Bearer ${token}`;
-          return axiosInstance(originalConfig);
-        } else {
-          STORAGE.clearAuth();
-          throw new Error("Refresh token failed");
-        }
-      } catch (refreshError) {
-        STORAGE.clearAuth();
+    if (status === 401 && hadToken && !isAuthCall && !redirectingToLogin) {
+      redirectingToLogin = true;
+      STORAGE.clearAuth();
+      if (window.location.pathname !== "/login") {
+        toast.warn("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.", { toastId: "session-expired" });
         window.location.href = "/login";
-        return Promise.reject(refreshError);
+      } else {
+        redirectingToLogin = false;
       }
     }
 

@@ -4,12 +4,11 @@ import "./index.css";
 import App from "./App.jsx";
 import { GlobalAuthProvider } from "./contexts/AuthContext.jsx";
 import { GoogleOAuthProvider } from "@react-oauth/google";
+import { GOOGLE_WEB_CLIENT_ID } from "./constant/platform";
 createRoot(document.getElementById("root")).render(
   // <React.StrictMode>
   <GoogleOAuthProvider
-    clientId={
-      "506643667310-r9u7425ui324en7kh17sskspj5e55kte.apps.googleusercontent.com"
-    }
+    clientId={GOOGLE_WEB_CLIENT_ID}
   >
     <GlobalAuthProvider>
       <App />

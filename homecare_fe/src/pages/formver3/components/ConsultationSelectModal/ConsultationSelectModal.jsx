@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Modal, Button, Select, message, Card, Typography, Space } from "antd";
+import { Modal, Button, Select, message, Card, Typography, Space, Grid } from "antd";
 import { PlayCircleOutlined, UsergroupAddOutlined } from "@ant-design/icons";
 import {
   PATIENT_DIAGNOSE_STATUS_CODE,
@@ -10,6 +10,7 @@ import { useGlobalAuth } from "../../../../contexts/AuthContext";
 import usePatientDiagnoseStatus from "../../../../hooks/usePatientDiagnoseStatus";
 
 const { Title, Text, Paragraph } = Typography;
+const { useBreakpoint } = Grid;
 
 const ConsultationSelectModal = ({ open, onClose, onGoReading, onStatusChange }) => {
   const [consultDoctorId, setConsultDoctorId] = useState();
@@ -94,6 +95,9 @@ const ConsultationSelectModal = ({ open, onClose, onGoReading, onStatusChange })
     selectedPatientDiagnose?.status == PATIENT_DIAGNOSE_STATUS_CODE.NEW ||
     selectedPatientDiagnose?.status == PATIENT_DIAGNOSE_STATUS_CODE.IN_PROCESSING;
 
+  // Điện thoại: 2 lựa chọn xếp dọc, giảm padding để thẻ "Mời hội chẩn" không bị cắt
+  const isMobile = useBreakpoint().md === false;
+
   return (
     <Modal
       open={open}
@@ -102,7 +106,7 @@ const ConsultationSelectModal = ({ open, onClose, onGoReading, onStatusChange })
       width={680}
       centered
       title={
-        <div style={{ padding: "16px 24px 0", textAlign: "center" }}>
+        <div style={{ padding: isMobile ? "8px 8px 0" : "16px 24px 0", textAlign: "center" }}>
           <Title level={4} style={{ margin: 0, fontWeight: 700, color: "#1f2937" }}>
             Tiếp nhận xử lý ca bệnh
           </Title>
@@ -111,13 +115,14 @@ const ConsultationSelectModal = ({ open, onClose, onGoReading, onStatusChange })
           </Text>
         </div>
       }
-      bodyStyle={{ padding: "20px 24px 24px" }}
+      bodyStyle={{ padding: isMobile ? "12px 12px 16px" : "20px 24px 24px" }}
     >
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: isEligibleForConsultation ? "1fr 1fr" : "1fr",
-          gap: 20,
+          gridTemplateColumns:
+            isEligibleForConsultation && !isMobile ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)",
+          gap: isMobile ? 12 : 20,
           marginTop: 10,
         }}
       >

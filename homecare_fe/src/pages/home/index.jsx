@@ -19,7 +19,7 @@ import { toast } from "react-toastify";
 import { hasProOrBusiness } from "../../constant/permission";
 import { Grid } from "antd";
 import { PATIENT_DIAGNOSE_STATUS_FILTER } from "../patient/constant.patient";
-import { getDsonoBaseUrl } from "../../services/dsonoLink";
+import { openDsonoForCase } from "../../services/dsonoLink";
 
 const { useBreakpoint } = Grid;
 
@@ -164,8 +164,7 @@ const Sidebar = ({ collapsed, onNavigate }) => {
           key: "D-SONO-APP",
           label: "Phần mềm D-SONO",
           onClick: () => {
-            // Luôn HTTPS: bác sĩ gõ email + mật khẩu HomeCare trên trang D-SONO
-            window.open(getDsonoBaseUrl(), '_blank', 'noopener,noreferrer');
+            openDsonoForCase();
           },
         },
         { key: "/home/birad", label: "Ứng dụng D-BIRADS" },

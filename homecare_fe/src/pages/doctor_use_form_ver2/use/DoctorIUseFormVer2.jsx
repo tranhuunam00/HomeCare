@@ -1226,10 +1226,7 @@ export default function DoctorUseDFormVer2({
                         imageDescHTML: imageDescEditor || "",
                       });
 
-                      const url = `https://api.home-care.vn/api/chatgpt/ask-gemini-recommendation?prompt=${encodeURIComponent(
-                        prompt,
-                      )}`;
-                      const res = await API_CALL.get(url);
+                      const res = await API_CALL.post(`/chatgpt/ask-gemini-recommendation`, { prompt }, { timeout: 60000 });
 
                       form.setFieldsValue({ khuyen_nghi: res.data.data });
                     } catch (e) {

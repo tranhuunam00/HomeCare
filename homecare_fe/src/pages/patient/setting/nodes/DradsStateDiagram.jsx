@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Button } from "antd";
+import sanitizeHtml from "../../../../utils/sanitizeHtml";
 
 const WORKFLOW_STATES = {
   n_unread: {
@@ -807,7 +808,7 @@ const DradsStateDiagram = () => {
               <h4>Đề xuất Nâng cấp</h4>
               <ul style={{ margin: 0, paddingLeft: 12 }}>
                 {selectedData.upgrades.map((upg, i) => (
-                  <li key={i} dangerouslySetInnerHTML={{ __html: upg }}></li>
+                  <li key={i} dangerouslySetInnerHTML={{ __html: sanitizeHtml(upg) }}></li>
                 ))}
               </ul>
             </div>

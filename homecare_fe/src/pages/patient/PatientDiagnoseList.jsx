@@ -21,6 +21,7 @@ import usePatientDiagnoseColumns from "./components/usePatientDiagnoseColumns";
 import PatientDiagnoseFilterBar from "./components/PatientDiagnoseFilterBar";
 import PatientDiagnoseRightPanel from "./components/PatientDiagnoseRightPanel";
 import PatientDiagnoseModals from "./components/PatientDiagnoseModals";
+import PatientDiagnoseMobileList from "./components/PatientDiagnoseMobileList";
 
 const COLUMN_SETTING_STORAGE_KEY = "patientDiagnose_column_settings";
 const STORAGE_KEY = "visibleColumns_patientDiagnose";
@@ -352,6 +353,28 @@ const PatientTablePage = ({ PID = null }) => {
         />
 
         <Divider style={{ margin: 0, marginBottom: 10 }} />
+        {deviceIsMobile ? (
+          <PatientDiagnoseMobileList
+            data={data}
+            allColumns={allColumns}
+            page={page}
+            limit={limit}
+            total={total}
+            selectedId={selectedPatientDiagnose?.id}
+            onPageChange={(p, l) => {
+              setPage(p);
+              setLimit(l);
+            }}
+            onSelect={(record) => {
+              setRightPanelMode("detail");
+              setSelectedPatientDiagnose(record);
+            }}
+            onOpenPacs={(record) => {
+              setSelectedPatientDiagnose(record);
+              navigate(`/pacs/viewer?patientDiagnoseId=${record.id}`);
+            }}
+          />
+        ) : (
         <ConfigProvider theme={{ components: { Table: { fontSize: 11, cellPaddingBlock: 0 } } }}>
           <div style={{ position: "relative", overflowX: "auto", width: "100%" }}>
             <Table
@@ -397,6 +420,7 @@ const PatientTablePage = ({ PID = null }) => {
             />
           </div>
         </ConfigProvider>
+        )}
       </div>
 
       {!deviceIsMobile && selectedPatientDiagnose && (

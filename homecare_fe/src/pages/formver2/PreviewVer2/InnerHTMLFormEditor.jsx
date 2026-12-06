@@ -1,5 +1,6 @@
 import React from "react";
 import { replaceInputsInHtml } from "../../patient/Use/PatientUseTemplate";
+import sanitizeHtml from "../../../utils/sanitizeHtml";
 
 const InnerHTMLFormEditor = ({ data }) => {
   return (
@@ -21,7 +22,7 @@ const InnerHTMLFormEditor = ({ data }) => {
 
       <div
         dangerouslySetInnerHTML={{
-          __html: replaceInputsInHtml(data || "", []),
+          __html: sanitizeHtml(replaceInputsInHtml(data || "", [])),
         }}
       />
     </div>

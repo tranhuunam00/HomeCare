@@ -18,6 +18,54 @@ const VoiceCursorDictation = ({ form, isMobile, isSplitScreen = false }) => {
   const [isSupported, setIsSupported] = useState(true);
 
   const recognitionRef = useRef(null);
+
+  // Mobile: thanh nút thao tác (fixed bottom) xuống dòng nên cao thấp khác nhau theo trạng thái ca
+  // -> đo chiều cao thật để đặt nút Voice ngay phía trên, không đè lên các nút.
+  const [actionBarHeight, setActionBarHeight] = useState(0);
+  useEffect(() => {
+    if (!isMobile || typeof ResizeObserver === "undefined") return undefined;
+    const observed = new Set();
+    // Có thể có nhiều thanh (panel chi tiết đang ẩn + thanh của form đọc) -> lấy thanh cao nhất đang hiển thị.
+    const measure = () => {
+      let h = 0;
+      observed.forEach((el) => {
+        h = Math.max(h, el.getBoundingClientRect().height);
+      });
+      setActionBarHeight(Math.ceil(h));
+    };
+    const ro = new ResizeObserver(measure);
+    const attach = () => {
+      const bars = new Set(document.querySelectorAll("[data-formver3-action-bar]"));
+      observed.forEach((el) => {
+        if (!bars.has(el)) {
+          ro.unobserve(el);
+          observed.delete(el);
+        }
+      });
+      bars.forEach((el) => {
+        if (!observed.has(el)) {
+          observed.add(el);
+          ro.observe(el);
+        }
+      });
+      measure();
+    };
+    attach();
+    let raf = 0;
+    const mo = new MutationObserver(() => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        attach();
+      });
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      mo.disconnect();
+      ro.disconnect();
+    };
+  }, [isMobile]);
   const activeCursorRef = useRef({
     el: null,
     start: 0,
@@ -263,7 +311,9 @@ const VoiceCursorDictation = ({ form, isMobile, isSplitScreen = false }) => {
       style={{
         position: "fixed",
         right: isMobile ? 12 : 24,
-        bottom: isSplitScreen ? (isMobile ? 120 : 130) : (isMobile ? 70 : 80),
+        bottom: isMobile
+          ? actionBarHeight + 10
+          : isSplitScreen ? 130 : 80,
         zIndex: 9999,
         display: "flex",
         flexDirection: "column",
@@ -324,18 +374,22 @@ const VoiceCursorDictation = ({ form, isMobile, isSplitScreen = false }) => {
         >
           <Button
             type="primary"
-            shape="round"
+            shape={isMobile ? "circle" : "round"}
             size={isMobile ? "middle" : "large"}
+            aria-label="Voice"
             icon={isListening ? <AudioOutlined /> : <AudioOutlined />}
             onClick={() => {
               if (isListening) stopListening();
               else startListening();
             }}
             style={{
-              height: isMobile ? 42 : 46,
-              padding: isMobile ? "0 14px" : "0 18px",
+              height: isMobile ? 44 : 46,
+              width: isMobile ? 44 : undefined,
+              minWidth: isMobile ? 44 : undefined,
+              padding: isMobile ? 0 : "0 18px",
               display: "inline-flex",
               alignItems: "center",
+              justifyContent: "center",
               gap: 8,
               fontSize: isMobile ? 13 : 14,
               fontWeight: 600,
@@ -350,7 +404,7 @@ const VoiceCursorDictation = ({ form, isMobile, isSplitScreen = false }) => {
               cursor: "pointer",
             }}
           >
-            {isListening ? (
+            {isMobile ? null : isListening ? (
               <span>Đang nghe (Bấm để dừng)</span>
             ) : (
               <span>🎤 Voice chèn tại trỏ chuột</span>

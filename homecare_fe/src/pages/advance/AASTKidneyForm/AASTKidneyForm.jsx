@@ -140,11 +140,7 @@ const AASTKidneyForm = () => {
     const max = Math.max(...grades, 0);
     const tableHtml = await genHtml({ isCopy: false });
     try {
-      const res = await API_CALL.get(`/chatgpt/ask-gemini-recommendation`, {
-        params: {
-          prompt: encodeURIComponent(tableHtml),
-        },
-      });
+      const res = await API_CALL.post(`/chatgpt/ask-gemini-recommendation`, { prompt: tableHtml }, { timeout: 60000 });
       const data = res.data;
       setGeminiResponse(
         data.data

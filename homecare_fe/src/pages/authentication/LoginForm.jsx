@@ -8,6 +8,8 @@ import { GoogleLogin } from "@react-oauth/google";
 import { passwordMinLengthRule } from "./auth.constant";
 import BackButton from "../../components/BackButton";
 import HomeCareHeader from "../landingpage/header/HomeCareHeader";
+import { IS_MOBILE_APP, IS_NATIVE_APP } from "../../constant/platform";
+import MobileGoogleLoginButton from "./MobileGoogleLoginButton";
 
 const { Title, Text, Link } = Typography;
 
@@ -31,9 +33,27 @@ const LoginPage = () => {
     }
   };
 
+  const loginWithGoogleIdToken = async (id_token) => {
+    try {
+      const res = await API_CALL.post("/auth/google-login", {
+        id_token,
+      });
+
+      const { token, user, doctor } = res.data.data;
+      handleLoginContext({ token, user, doctor });
+      showSuccess("Đăng nhập Google thành công");
+      navigate("/");
+    } catch (err) {
+      showError(
+        err?.response?.data?.message ||
+          "Đăng nhập Google thất bại!",
+      );
+    }
+  };
+
   return (
     <>
-      <HomeCareHeader />
+      {!IS_MOBILE_APP && <HomeCareHeader />}
       <div
         style={{
           display: "flex",
@@ -42,7 +62,7 @@ const LoginPage = () => {
           alignItems: "center",
           width: "100%",
           minHeight: "100vh",
-          padding: "80px 16px 24px",
+          padding: IS_MOBILE_APP ? "24px 16px" : "80px 16px 24px",
           boxSizing: "border-box",
         }}
       >
@@ -116,30 +136,22 @@ const LoginPage = () => {
               </Form.Item>
             </Form>
 
-            {/* Google Login */}
-            <GoogleLogin
-              onSuccess={async (credentialResponse) => {
-                try {
-                  const id_token = credentialResponse.credential;
-                  const res = await API_CALL.post("/auth/google-login", {
-                    id_token,
-                  });
-
-                  const { token, user, doctor } = res.data.data;
-                  handleLoginContext({ token, user, doctor });
-                  showSuccess("Đăng nhập Google thành công");
-                  navigate("/");
-                } catch (err) {
-                  showError(
-                    err?.response?.data?.message ||
-                      "Đăng nhập Google thất bại!",
-                  );
+            {/* Google Login — app mobile dùng Sign-In native vì Google chặn đăng nhập trong WebView */}
+            {IS_NATIVE_APP ? (
+              <MobileGoogleLoginButton
+                onIdToken={loginWithGoogleIdToken}
+                onError={() => showError("Google đăng nhập thất bại!")}
+              />
+            ) : (
+              <GoogleLogin
+                onSuccess={(credentialResponse) =>
+                  loginWithGoogleIdToken(credentialResponse.credential)
                 }
-              }}
-              onError={() => showError("Google đăng nhập thất bại!")}
-              width="100%"
-              locale="vi"
-            />
+                onError={() => showError("Google đăng nhập thất bại!")}
+                width="100%"
+                locale="vi"
+              />
+            )}
           </Card>
         </div>
       </div>

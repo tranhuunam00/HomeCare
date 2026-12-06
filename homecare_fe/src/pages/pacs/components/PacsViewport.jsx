@@ -475,7 +475,21 @@ export default function PacsViewport({
 
       {/* Trạng thái trống */}
       {!loading && instancesCount === 0 && (
-        <div style={{ textAlign: 'center', color: '#94a3b8', padding: '0 16px' }}>
+        // Phủ giữa khung (absolute) để không bị khung ảnh rỗng bên cạnh đẩy lệch sang phải trên màn hẹp
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 5,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            textAlign: 'center',
+            color: '#94a3b8',
+            padding: '0 16px',
+          }}
+        >
           <p style={{ fontSize: 15, marginBottom: 6, color: '#e2e8f0', fontWeight: 600 }}>
             {patientDiagnoseId ? 'Chưa có ảnh DICOM cho ca này' : 'Chế độ đọc PACS độc lập (không liên kết bệnh nhân)'}
           </p>

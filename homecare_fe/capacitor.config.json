@@ -1,0 +1,23 @@
+{
+  "appId": "com.drad.myapp",
+  "appName": "D-RADS",
+  "webDir": "dist-mobile",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "mobile.home-care.vn"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "LIGHT"
+    },
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      }
+    }
+  }
+}
